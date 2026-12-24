@@ -77,3 +77,46 @@ jobs:
         run: bash <(curl -s https://codecov.io/bash)
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  tests-windows-arm64:
+    name: CI (windows-arm64)
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.3'
+          architecture: arm64
+
+      - name: Install dependencies
+        run: |
+          go mod download
+
+      - name: Build
+        run: |
+          go build ./...
+          go build -o "$RUNNER_TEMP/dtm.exe" .
+          go version -m "$RUNNER_TEMP/dtm.exe" | grep GOARCH=arm64
+
+      - name: Cache stores
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/stores/downloads
+          key: windows-stores-${{ hashFiles('helper/windows/start-stores.sh') }}
+
+      # service containers are only available on linux runners
+      - name: Start stores
+        run: bash helper/windows/start-stores.sh "$RUNNER_TEMP/stores"
+
+      # sqlserver is left out: it does not support Windows on ARM
+      - name: Run test cover
+        env:
+          TEST_STORES: redis boltdb mysql postgres
+        run: sh helper/test-cover.sh

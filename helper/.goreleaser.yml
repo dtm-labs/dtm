@@ -16,6 +16,8 @@ builds:
   - id: dtm_arm64
     env: [CGO_ENABLED=0]
     goos:
+      # goreleaser v1.7.0 builds windows/arm64 with the go 1.18 of its docker image, but skips it with e.g. go 1.23
+      - windows
       - darwin
     goarch:
       - arm64
